@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JS Calculator</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-color: #1f2937;
+        }
+
+        .calculator {
+            background-color: #111827;
+            border-radius: 12px;
+            padding: 24px;
+            width: 320px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+        }
+
+        .display {
+            background-color: #374151;
+            color: #f9faf8;
+            font-size: 36px;
+            font-weight: bold;
+            text-align: right;
+            padding: 16px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            min-height: 70px;
+            word-wrap: break-word;
+            word-break: break-all;
+        }
+
+        .keypad {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+
+        button {
+            padding: 16px;
+            font-size: 20px;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            background-color: #4b5563;
+            color: #ffffff;
+            transition: background-color 0.15s ease;
+        }
+
+        button:hover {
+            background-color: #6b7280;
+        }
+
+        button.operator {
+            background-color: #f59e0b;
+        }
+
+        button.operator:hover {
+            background-color: #d97706;
+        }
+
+        button.action {
+            background-color: #ef4444;
+        }
+
+        button.action:hover {
+            background-color: #dc2626;
+        }
+
+        button.equals {
+            background-color: #10b981;
+            grid-column: span 2;
+        }
+
+        button.equals:hover {
+            background-color: #059669;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="calculator">
+        <div id="display" class="display">0</div>
+        <div class="keypad">
+            <button class="action" onclick="handleClear()">AC</button>
+            <button class="action" onclick="handleBackspace()">←</button>
+            <button class="operator" onclick="handleOperator('/')">/</button>
+            <button class="operator" onclick="handleOperator('*')">×</button>
+
+            <button onclick="handleNumber('7')">7</button>
+            <button onclick="handleNumber('8')">8</button>
+            <button onclick="handleNumber('9')">9</button>
+            <button class="operator" onclick="handleOperator('-')">-</button>
+
+            <button onclick="handleNumber('4')">4</button>
+            <button onclick="handleNumber('5')">5</button>
+            <button onclick="handleNumber('6')">6</button>
+            <button class="operator" onclick="handleOperator('+')">+</button>
+
+            <button onclick="handleNumber('1')">1</button>
+            <button onclick="handleNumber('2')">2</button>
+            <button onclick="handleNumber('3')">3</button>
+            <button class="equals" onclick="handleEquals()">=</button>
+
+            <button onclick="handleNumber('0')">0</button>
+            <button onclick="handleDecimal('.')">.</button>
+        </div>
+    </div>
+
+    <script>
+        function add(a, b) { return a + b; }
+        function subtract(a, b) { return a - b; }
+        function multiply(a, b) { return a * b; }
+        function divide(a, b) { return a / b; }
+
+        let firstNumber = null;
+        let operator = null;
+        let currentInput = "0";
+        let shouldResetDisplay = false;
+
+        const display = document.getElementById("display");
+
+        function operate(op, a, b) {
+            a = Number(a);
+            b = Number(b);
+            switch (op) {
+                case "+": return add(a, b);
+                case "-": return subtract(a, b);
+                case "*": return multiply(a, b);
+                case "/": 
+                    if (b === 0) return "Snarky Error: Nice try, dividing by 0!";
+                    return divide(a, b);
+                default: return b;
+            }
+        }
+
+        function updateDisplay() {
+            display.textContent = currentInput;
+        }
+
+        // Helper to round long decimals to fit the display
+        function roundResult(num) {
+            if (typeof num === "string") return num; // Error message string
+            return Math.round(num * 1000000) / 1000000;
+        }
+
+        function handleNumber(numberStr) {
+            if (currentInput === "0" || shouldResetDisplay) {
+                currentInput = numberStr;
+                shouldResetDisplay = false;
+            } else {
+                currentInput += numberStr;
+            }
+            updateDisplay();
+        }
+
+        function handleDecimal(dot) {
+            if (shouldResetDisplay) {
+                currentInput = "0.";
+                shouldResetDisplay = false;
+                updateDisplay();
+                return;
+            }
+            if (!currentInput.includes(".")) {
+                currentInput += dot;
+                updateDisplay();
+            }
+        }
+
+        function handleOperator(nextOperator) {
+            if (operator !== null && shouldResetDisplay) {
+                operator = nextOperator;
+                return;
+            }
+
+            if (firstNumber === null) {
+                firstNumber = currentInput;
+            } else if (operator) {
+                const result = operate(operator, firstNumber, currentInput);
+                currentInput = String(roundResult(result));
+                firstNumber = currentInput;
+                updateDisplay();
+            }
+
+            operator = nextOperator;
+            shouldResetDisplay = true;
+        }
+
+        function handleEquals() {
+            if (operator === null || shouldResetDisplay) return;
+
+            const result = operate(operator, firstNumber, currentInput);
+            currentInput = String(roundResult(result));
+            
+            firstNumber = null;
+            operator = null;
+            shouldResetDisplay = true;
+            updateDisplay();
+        }
+
+        function handleClear() {
+            firstNumber = null;
+            operator = null;
+            currentInput = "0";
+            shouldResetDisplay = false;
+            updateDisplay();
+        }
+
+        function handleBackspace() {
+            if (shouldResetDisplay) return;
+            if (currentInput.length === 1 || (currentInput.length === 2 && currentInput.startsWith("-"))) {
+                currentInput = "0";
+            } else {
+                currentInput = currentInput.slice(0, -1);
+            }
+            updateDisplay();
+        }
+
+        window.addEventListener("keydown", (e) => {
+            if (e.key >= "0" && e.key <= "9") handleNumber(e.key);
+            if (e.key === ".") handleDecimal(".");
+            if (e.key === "+" || e.key === "-" || e.key === "*" || e.key === "/") handleOperator(e.key);
+            if (e.key === "Enter" || e.key === "=") {
+                e.preventDefault();
+                handleEquals();
+            }
+            if (e.key === "Backspace") handleBackspace();
+            if (e.key === "Escape") handleClear();
+        });
+    </script>
+
+</body>
+</html>
